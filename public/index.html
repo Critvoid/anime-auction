@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Cinema Auction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c13;--panel:#131723;--panel2:#1a2030;--line:#262d42;--text:#eef1f8;--mute:#8f99b3;--gold:#f5c451;--red:#ff5a6a;--green:#3ddc97;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2140 0,var(--bg) 60%);color:var(--text);font:15px/1.45 'DM Sans',system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.04em;margin:0}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+input,select{font:inherit;color:var(--text);background:#0e1220;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="conn" hidden style="position:fixed;top:0;left:0;right:0;z-index:60;background:#ff5a6a;color:#2a0409;text-align:center;font-weight:700;padding:6px">Connection lost — reconnecting…</div>
+<div id="app">
+
+<!-- ============ HOME ============ -->
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.hero{max-width:520px;margin:6vh auto 0;text-align:center}
+.hero h1{font-size:clamp(46px,11vw,84px);line-height:.95;background:linear-gradient(180deg,#ffe29a,#f5c451 55%,#c98d1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{color:var(--mute);margin:10px 0 26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stack{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1}
+.btn{background:var(--gold);color:#241a02;font-weight:700;padding:12px 18px;border-radius:10px;transition:transform .08s,filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.1)}.btn:active:not(:disabled){transform:scale(.97)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+.btn.red{background:var(--red);color:#2a0409}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.or{color:var(--mute);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+.err{color:var(--red);min-height:1.3em;font-size:14px}
+.how{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:8px;text-align:left;color:var(--mute);font-size:14px}
+.how b{color:var(--text)}
+#code-in{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700;max-width:160px}
+#warn{background:#3a2a0b;border:1px solid #6b4d12;color:#ffd98a;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;text-align:left}
+</style>
+<section id="v-home" class="wrap">
+  <div class="hero">
+    <h1>Anime Cinema<br>Auction</h1>
+    <p class="sub">₹2,500 Cr each · outbid your friends · build the ultimate cast</p>
+    <div class="card stack">
+      <input id="name-in" maxlength="18" placeholder="Your name" autocomplete="off">
+      <button class="btn" id="btn-create">Host a new room</button>
+      <div class="or">or join a friend</div>
+      <div class="row" style="justify-content:center">
+        <input id="code-in" maxlength="5" placeholder="CODE" autocomplete="off">
+        <button class="btn ghost" id="btn-join">Join room</button>
+      </div>
+      <div class="err" id="home-err" role="alert"></div>
+    </div>
+    <ul class="how">
+      <li><b>1.</b> The host creates a room and shares the 5-letter code.</li>
+      <li><b>2.</b> Characters come up one by one at their base price. Bid with quick increments before the timer runs out.</li>
+      <li><b>3.</b> Last-second bids extend the clock, just like a real auction. Highest bid when it hits zero wins.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ LOBBY ============ -->
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.top h2{font-size:30px}
+.codebox{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px dashed var(--gold);border-radius:var(--r);padding:10px 14px}
+.codebox .c{font-family:'Bebas Neue';font-size:40px;letter-spacing:.25em;color:var(--gold);line-height:1}
+.grid2{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:860px){.grid2{grid-template-columns:1fr 1.25fr}}
+.plist{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.plist li{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:10px;padding:9px 12px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#2a3250;color:var(--mute);margin-left:auto}
+.tag.host{background:#4a3a0d;color:var(--gold)}
+.fgrid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.fgrid label{display:grid;gap:5px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.fgrid .full{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer}
+.chip input{accent-color:var(--gold);padding:0;margin:0}
+.chip:has(input:checked){border-color:var(--gold);background:#2a2410}
+.muted{color:var(--mute);font-size:13px}
+</style>
+<section id="v-lobby" class="wrap" hidden>
+  <div class="top">
+    <h2>Lobby</h2>
+    <div class="codebox"><span class="muted">ROOM CODE</span><span class="c" id="lb-code">-----</span><button class="btn ghost" id="lb-copy">Copy invite</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="font-size:24px">Players <span id="lb-count" class="muted"></span></h3>
+      <ul class="plist" id="lb-players"></ul>
+      <p class="muted" style="margin:14px 0 0">Friends open the same link, enter your name and the room code. The server runs the clock, so you can close your tab or lose signal and rejoin with the same link.</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:24px">Auction setup <span id="lb-ro" class="muted"></span></h3>
+      <div class="fgrid" style="margin-top:12px">
+        <label class="full">Anime universes
+          <span class="chips" id="f-unis"></span></label>
+        <label class="full">Character tiers
+          <span class="chips" id="f-tiers"></span></label>
+        <label>Characters to auction<input id="f-count" type="number" min="3" max="200" step="1"></label>
+        <label>Order<select id="f-order"><option value="shuffle">Random</option><option value="premium">Premium first</option></select></label>
+        <label>Bid timer<select id="f-timer"></select></label>
+        <label>Last-second extension<select id="f-ext"></select></label>
+        <label>Minimum raise (₹ Cr)<select id="f-step"></select></label>
+        <label>Budget per player (₹ Cr)<input id="f-budget" type="number" min="200" max="20000" step="100"></label>
+      </div>
+      <p class="muted" id="lb-pool" style="margin:12px 0"></p>
+      <button class="btn" id="lb-start" style="width:100%">Start the auction</button>
+      <p class="muted" id="lb-wait" hidden style="text-align:center">Waiting for the host to start…</p>
+      <button class="btn ghost" id="lb-leave" style="width:100%;margin-top:10px">Leave room</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE AUCTION ============ -->
+<style>
+.hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px;color:var(--mute)}
+.pill b{color:var(--text)}
+.pill.gold b{color:var(--gold)}
+.live{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.live{grid-template-columns:1.5fr 1fr}}
+.stage{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--accent,#333) -60%,var(--panel) 55%);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.lotrow{display:flex;gap:16px;align-items:center}
+.port{flex:none;width:104px;height:104px;border-radius:22px;display:grid;place-items:center;font-family:'Bebas Neue';font-size:54px;color:#fff;background:linear-gradient(145deg,var(--accent),#0b0d14 130%);box-shadow:0 8px 28px -8px var(--accent),inset 0 0 0 2px rgba(255,255,255,.12)}
+.lotname{font-size:clamp(30px,6vw,46px);line-height:1}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1)}
+.tier{color:#1a1204}
+.bidpanel{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.bigamt{font-family:'Bebas Neue';font-size:clamp(46px,10vw,72px);line-height:.95;color:var(--gold)}
+.who{color:var(--mute)}
+.who b{color:var(--text)}
+.clock{text-align:right}
+.clock .t{font-family:'Bebas Neue';font-size:clamp(46px,10vw,72px);line-height:.95;font-variant-numeric:tabular-nums}
+.clock.hot .t{color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.bar{height:8px;background:#0c1019;border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--gold),var(--red));background-size:300% 100%;transform-origin:left;transition:width .15s linear}
+.call{min-height:1.5em;margin-top:8px;font-family:'Bebas Neue';font-size:26px;letter-spacing:.06em;color:var(--red)}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:14px}
+.quick button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 6px;min-height:58px;display:grid;gap:2px;font-weight:700;transition:transform .08s,border-color .15s}
+.quick button small{font-weight:400;color:var(--mute);font-size:12px}
+.quick button:hover:not(:disabled){border-color:var(--gold)}
+.quick button:active:not(:disabled){transform:scale(.96)}
+.quick button:disabled{opacity:.35;cursor:not-allowed}
+.custom{margin-top:10px}
+.custom input{flex:1;min-width:120px}
+.note{min-height:1.4em;margin-top:8px;font-size:14px;color:var(--mute)}
+.note.good{color:var(--green)}.note.bad{color:var(--red)}
+.banner{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(7,9,15,.84);backdrop-filter:blur(3px);z-index:2;padding:20px}
+.banner .big{font-family:'Bebas Neue';font-size:clamp(54px,14vw,110px);line-height:.9}
+.banner.sold .big{color:var(--gold)}.banner.unsold .big{color:var(--mute)}
+.banner .sm{color:var(--mute);margin-top:10px}
+.side{display:grid;gap:16px;align-content:start}
+.feed{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.feed li{display:flex;justify-content:space-between;background:var(--panel2);border-radius:8px;padding:6px 10px}
+.feed li:first-child{border:1px solid var(--gold)}
+.pl{display:grid;gap:8px;margin-top:10px}
+.pl .p{background:var(--panel2);border-radius:10px;padding:9px 12px;border:1px solid transparent}
+.pl .p.lead{border-color:var(--gold)}
+.pl .ph{display:flex;align-items:center;gap:8px}
+.pl .bud{margin-left:auto;font-weight:700;color:var(--gold)}
+.squad{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sq{font-size:11px;padding:2px 8px;border-radius:99px;background:#232b44;border-left:3px solid var(--c,#888)}
+.hostbar{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<section id="v-live" class="wrap" hidden>
+  <div class="hud">
+    <span class="pill">Room <b id="lv-room"></b></span>
+    <span class="pill">Lot <b id="lv-lot"></b></span>
+    <span class="pill gold">Your purse <b id="lv-me"></b></span>
+    <button class="pill" id="lv-mute" style="cursor:pointer">🔊 Sound on</button>
+  </div>
+  <div class="live">
+    <div>
+      <div class="stage" id="lv-stage">
+        <div class="banner" id="lv-banner" hidden></div>
+        <div class="lotrow">
+          <div class="port" id="lv-port">?</div>
+          <div style="min-width:0">
+            <div class="badges"><span class="badge" id="lv-uni"></span><span class="badge tier" id="lv-tier"></span><span class="badge" id="lv-role" hidden></span></div>
+            <h2 class="lotname" id="lv-name"></h2>
+            <div class="muted" id="lv-base" style="margin-top:6px"></div>
+          </div>
+        </div>
+        <div class="bidpanel">
+          <div>
+            <div class="bigamt" id="lv-high">₹0 Cr</div>
+            <div class="who" id="lv-who"></div>
+          </div>
+          <div class="clock" id="lv-clock"><div class="t" id="lv-time">0</div></div>
+        </div>
+        <div class="bar"><i id="lv-bar"></i></div>
+        <div class="call" id="lv-call"></div>
+        <div class="quick" id="lv-quick"></div>
+        <div class="row custom"><input id="lv-custom" type="number" inputmode="numeric" min="1" placeholder="Custom amount (₹ Cr)"><button class="btn" id="lv-bidbtn">Place bid</button></div>
+        <div class="note" id="lv-note" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card"><h3 style="font-size:22px">Bid feed</h3><ul class="feed" id="lv-feed"></ul><div class="muted" id="lv-feed-empty">No bids yet.</div></div>
+      <div class="card"><h3 style="font-size:22px">Players</h3><div class="pl" id="lv-players"></div></div>
+      <div class="card" id="lv-host" hidden><h3 style="font-size:22px">Host controls</h3><div class="hostbar" style="margin-top:10px"><button class="btn ghost" id="lv-skip">Skip this lot</button><button class="btn ghost" id="lv-end">End auction</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<style>
+.board{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.pcard h3{font-size:28px}
+.pcard .meta{color:var(--mute);font-size:13px}
+.slot{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:var(--panel2);border-left:3px solid var(--c,#888);border-radius:8px;padding:7px 10px;margin-top:6px}
+.slot select{padding:5px 8px;font-size:13px}
+.slot .rolefixed{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+td.r,th.r{text-align:right}
+</style>
+<section id="v-done" class="wrap" hidden>
+  <div class="top"><h2 style="font-size:46px;color:var(--gold)">Auction complete</h2><button class="btn ghost" id="dn-leave">Leave room</button></div>
+  <p class="muted" style="margin-top:-8px">Assign each of your characters a movie role. Their original ideologies stay intact.</p>
+  <div class="board" id="dn-board"></div>
+  <div class="card" style="margin-top:16px"><h3 style="font-size:24px">Sale log</h3><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Character</th><th>Buyer</th><th class="r">Price</th></tr></thead><tbody id="dn-log"></tbody></table></div></div>
+</section>
+
+</div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f2f4fa;color:#10131c;padding:10px 16px;border-radius:10px;font-weight:500;max-width:90vw;box-shadow:0 8px 30px #0008;z-index:50" hidden></div>
+
+<script src="/data.js"></script>
+<script>
+'use strict';
+const {UNI,PRICE,TIER_COL,TIER_RANK,CHARS,BY,ROLES,COLORS}=AuctionData;
+/* ===================== HELPERS ===================== */
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN')+' Cr';
+const initials=n=>{const w=n.replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>x&&!x.endsWith('.'));return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
+const rid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const colorOf=pid=>{let h=0;for(const ch of pid)h=(h*31+ch.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let AC=null;
+function snd(f,d=.09,type='sine',v=.05){if(S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function gavel(){snd(110,.18,'square',.09);setTimeout(()=>snd(90,.25,'square',.09),170)}
+
+
+/* ===================== STATE ===================== */
+const S={ws:null,me:null,code:null,R:null,players:{},sales:{},view:'',muted:false,lastBidAt:0,
+  prev:{lot:-1,phase:'',high:0,sec:-1,sold:-1,lead:false},backoff:500,opened:false};
+const isHost=()=>!!(S.R&&S.me&&S.R.hostId===S.me.pid);
+const squadOf=pid=>Object.values(S.sales).filter(s=>s.pid===pid).sort((a,b)=>a.lot-b.lot);
+const spent=pid=>squadOf(pid).reduce((a,s)=>a+s.price,0);
+const purse=pid=>(S.R?.cfg?.budget||0)-spent(pid);
+const curChar=()=>S.R&&S.R.order?BY[S.R.order[S.R.lot]]:null;
+const nextMin=()=>S.R.high?S.R.high.amount+S.R.cfg.step:curChar().base;
+const pool=AuctionData.pool;
+
+/* ===================== NETWORK ===================== */
+function send(o){
+  if(S.ws&&S.ws.readyState===1){S.ws.send(JSON.stringify(o));return true}
+  toast('Reconnecting to the server…');return false;
+}
+function setConn(ok){$('conn').hidden=ok}
+function connect(){
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  S.ws=ws;
+  ws.onopen=()=>{
+    S.backoff=500;S.opened=true;setConn(true);
+    $('home-err').textContent='';
+    ['btn-create','btn-join'].forEach(id=>$(id).disabled=false);
+    const s=S.me?{code:S.code,pid:S.me.pid,name:S.me.name}:store.get('aca.session');
+    if(s&&s.code){if(!S.me)S.resuming=true;ws.send(JSON.stringify({t:'join',code:s.code,pid:s.pid,name:s.name}))}
+  };
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}onMsg(m)};
+  ws.onclose=()=>{
+    if(S.ws!==ws)return;
+    setConn(false);
+    ['btn-create','btn-join'].forEach(id=>$(id).disabled=true);
+    setTimeout(connect,S.backoff);S.backoff=Math.min(S.backoff*1.7,8000);
+  };
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function onMsg(m){
+  if(m.t==='joined'){
+    S.resuming=false;S.me={pid:m.pid,name:m.name};S.code=m.code;
+    store.set('aca.session',{code:m.code,pid:m.pid,name:m.name});
+    ['btn-create','btn-join'].forEach(id=>$(id).disabled=false);
+  }else if(m.t==='state'){
+    const t=Date.now();
+    S.R={code:m.code,hostId:m.hostId,status:m.status,cfg:m.cfg,order:m.order,lot:m.lot,phase:m.phase,
+      endsAt:t+m.endsIn,nextAt:t+m.nextIn,high:m.high,feed:m.feed,result:m.result};
+    S.players=m.players;S.sales=m.sales;
+    render();
+  }else if(m.t==='err'){
+    ['btn-create','btn-join'].forEach(id=>$(id).disabled=false);
+    if(S.resuming){S.resuming=false;store.del('aca.session');if(m.code==='noroom'||/started/.test(m.msg))return}
+    if(m.code==='noroom'&&S.me){leave('That room no longer exists.');return}
+    if(m.code==='noroom'){store.del('aca.session')}
+    if(S.view==='home'||!S.view)$('home-err').textContent=m.msg;else toast(m.msg);
+  }else if(m.t==='bidres'){
+    if(!m.ok)setNote(m.msg,'bad');
+  }
+}
+function leave(msg){
+  if(S.ws&&S.ws.readyState===1&&S.me)S.ws.send(JSON.stringify({t:'leave'}));
+  store.del('aca.session');
+  S.R=null;S.code=null;S.me=null;S.view='';S.players={};S.sales={};S.prev={lot:-1,phase:'',high:0,sec:-1,sold:-1,lead:false};
+  show('home');
+  $('home-err').textContent=msg||'';
+}
+function setNote(t,cls){const n=$('lv-note');n.textContent=t;n.className='note '+(cls||'')}
+function placeBid(amount){
+  const R=S.R;if(!R||R.phase!=='bidding')return;
+  if(Date.now()-S.lastBidAt<250)return;
+  amount=Math.floor(Number(amount));
+  if(!(amount>=nextMin()))return setNote('Minimum bid is '+money(nextMin()),'bad');
+  if(amount>purse(S.me.pid))return setNote('Not enough purse — you have '+money(purse(S.me.pid)),'bad');
+  if(R.high&&R.high.pid===S.me.pid)return setNote('You are already the highest bidder.','good');
+  S.lastBidAt=Date.now();
+  if(send({t:'bid',amount,lot:R.lot}))setNote('Bid of '+money(amount)+' sent…');
+}
+
+/* ===================== RENDERING ===================== */
+function show(v){
+  ['home','lobby','live','done'].forEach(x=>$('v-'+x).hidden=(x!==v));
+  S.view=v;window.scrollTo(0,0);
+}
+function render(){
+  const R=S.R;if(!R||!S.me)return;
+  const want=R.status==='lobby'?'lobby':R.status==='live'?'live':'done';
+  if(want!==S.view)show(want);
+  if(want==='lobby')renderLobby();
+  else if(want==='live')renderLive()
+  else renderDone();
+}
+function playerList(el,withBudget){
+  const ps=Object.entries(S.players).sort((a,b)=>a[1].joinedAt-b[1].joinedAt);
+  return ps;
+}
+
+/* ---- Lobby ---- */
+const F={};
+function initLobbyForm(){
+  const mk=(id,opts)=>{const s=$(id);opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;s.appendChild(o)})};
+  mk('f-timer',[15,20,30,45,60].map(v=>[v,v+' seconds']));
+  mk('f-ext',[[0,'Off'],[5,'5 seconds'],[8,'8 seconds'],[10,'10 seconds']]);
+  mk('f-step',[5,10,25,50,100].map(v=>[v,'₹'+v+' Cr']));
+  const chipset=(box,items,key)=>{items.forEach(([v,label])=>{
+    const l=document.createElement('label');l.className='chip';
+    const i=document.createElement('input');i.type='checkbox';i.value=v;i.dataset.k=key;
+    l.appendChild(i);l.appendChild(document.createTextNode(label));box.appendChild(l);
+    i.addEventListener('change',pushCfg);
+  })};
+  chipset($('f-unis'),Object.entries(UNI).map(([k,u])=>[k,u.e+' '+u.n]),'unis');
+  chipset($('f-tiers'),Object.keys(PRICE).map(t=>[t,t+' · '+money(PRICE[t])]),'tiers');
+  ['f-count','f-order','f-timer','f-ext','f-step','f-budget'].forEach(id=>$(id).addEventListener('change',pushCfg));
+}
+function readCfg(){
+  const g=k=>[...document.querySelectorAll('input[data-k="'+k+'"]:checked')].map(i=>i.value);
+  const num=(id,lo,hi,d)=>{const v=Math.round(Number($(id).value));return Number.isFinite(v)&&v>=lo?Math.min(v,hi):d};
+  return {unis:g('unis'),tiers:g('tiers'),count:num('f-count',3,200,30),order:$('f-order').value,timer:Number($('f-timer').value),extend:Number($('f-ext').value),step:Number($('f-step').value),budget:num('f-budget',200,20000,2500)};
+}
+function pushCfg(){
+  if(!isHost()||S.R.status!=='lobby')return;
+  send({t:'cfg',cfg:readCfg()});
+}
+function renderLobby(){
+  const R=S.R,cfg=R.cfg,host=isHost();
+  $('lb-code').textContent=R.code;
+  const ps=playerList();
+  $('lb-count').textContent='('+ps.length+'/10)';
+  const ul=$('lb-players');ul.replaceChildren();
+  ps.forEach(([pid,p])=>{
+    const li=document.createElement('li');
+    const d=document.createElement('span');d.className='dot';d.style.background=colorOf(pid);
+    const n=document.createElement('span');n.textContent=p.name+(pid===S.me.pid?' (you)':'');
+    li.append(d,n);
+    if(pid===R.hostId){const t=document.createElement('span');t.className='tag host';t.textContent='HOST';li.appendChild(t)}
+    ul.appendChild(li);
+  });
+  // settings: patch values unless the user is typing in them
+  const act=document.activeElement;
+  document.querySelectorAll('#f-unis input,#f-tiers input').forEach(i=>{i.checked=cfg[i.dataset.k].includes(i.value);i.disabled=!host});
+  [['f-count',cfg.count],['f-order',cfg.order],['f-timer',cfg.timer],['f-ext',cfg.extend],['f-step',cfg.step],['f-budget',cfg.budget]].forEach(([id,v])=>{const e=$(id);e.disabled=!host;if(e!==act)e.value=v});
+  const n=pool(cfg).length,m=Math.min(n,cfg.count);
+  $('lb-pool').textContent=n+' characters match your filters — '+m+' will be auctioned.'+(cfg.order==='premium'&&n>cfg.count?' (Premium first keeps the top tiers.)':'');
+  $('lb-ro').textContent=host?'':'(host controls these)';
+  $('lb-start').hidden=!host;$('lb-wait').hidden=host;
+  $('lb-start').disabled=!(host&&n>0);
+}
+
+/* ---- Live ---- */
+function renderLive(){
+  const R=S.R,ch=curChar();if(!ch)return;
+  const uni=UNI[ch.u];
+  $('lv-room').textContent=R.code;
+  $('lv-lot').textContent=(R.lot+1)+' / '+R.order.length;
+  $('lv-me').textContent=money(purse(S.me.pid));
+  const stage=$('lv-stage');stage.style.setProperty('--accent',uni.c);
+  $('lv-port').textContent=initials(ch.name);
+  $('lv-uni').textContent=uni.e+' '+uni.n;
+  const tb=$('lv-tier');tb.textContent='TIER '+ch.t;tb.style.background=TIER_COL[ch.t];
+  const rb=$('lv-role');rb.hidden=!ch.role;rb.textContent=ch.role;
+  $('lv-name').textContent=ch.name;
+  $('lv-base').textContent='Base price '+money(ch.base)+' · min raise '+money(R.cfg.step);
+  const hi=R.high;
+  const bidding=R.phase==='bidding';
+  $('lv-high').textContent=money(hi?hi.amount:ch.base);
+  const who=$('lv-who');who.replaceChildren();
+  if(hi){who.append('Highest bidder: ');const b=document.createElement('b');b.textContent=hi.name+(hi.pid===S.me.pid?' (you)':'');who.appendChild(b)}
+  else who.textContent='Opening bid — no bids yet';
+  // quick buttons
+  const q=$('lv-quick');
+  const ref=hi?hi.amount:ch.base,step=R.cfg.step,me=S.me.pid;
+  const opts=[{l:'Min',a:nextMin()}];
+  [25,50,100,250,500].forEach(inc=>{if(inc>=step)opts.push({l:'+'+inc,a:ref+inc})});
+  const sig=opts.map(o=>o.a).join(',');
+  if(q.dataset.sig!==sig||q.childElementCount!==opts.length){
+    q.replaceChildren();q.dataset.sig=sig;
+    opts.forEach(o=>{const b=document.createElement('button');const s1=document.createElement('span');s1.textContent=o.l==='Min'?(hi?'Min raise':'Opening bid'):o.l+' Cr';const s2=document.createElement('small');s2.textContent=money(o.a);b.append(s1,s2);b.dataset.a=o.a;b.addEventListener('click',()=>placeBid(o.a));q.appendChild(b)});
+  }
+  const iAmHigh=!!(hi&&hi.pid===me),pur=purse(me);
+  q.querySelectorAll('button').forEach(b=>{b.disabled=!bidding||iAmHigh||Number(b.dataset.a)>pur});
+  $('lv-bidbtn').disabled=!bidding||iAmHigh;$('lv-custom').disabled=!bidding;
+  $('lv-custom').placeholder='Custom amount (min '+nextMin()+')';
+  if(S.prev.lot!==R.lot)setNote('');
+  if(bidding&&iAmHigh)setNote('You are the highest bidder. Hold your nerve!','good');
+  else if(bidding&&S.prev.lead&&S.prev.lot===R.lot&&hi)setNote('You were outbid by '+hi.name+'.','bad');
+  else if(bidding&&!iAmHigh&&pur<ch.base&&!hi)setNote('Your purse ('+money(pur)+') is below the base price.','bad');
+  // banner
+  const bn=$('lv-banner');
+  if(R.phase==='between'&&R.result){
+    const r=R.result;bn.hidden=false;
+    bn.className='banner '+(r.pid?'sold':'unsold');bn.replaceChildren();
+    const d=document.createElement('div');
+    const big=document.createElement('div');big.className='big';big.textContent=r.pid?'SOLD!':'UNSOLD';
+    const sm=document.createElement('div');sm.className='sm';
+    sm.textContent=r.pid?(r.pid===me?'You win ':r.name+' wins ')+ch.name+' for '+money(r.price):'Nobody bid on '+ch.name;
+    d.append(big,sm);bn.appendChild(d);
+  }else bn.hidden=true;
+  // feed
+  const fl=$('lv-feed');fl.replaceChildren();
+  (R.feed||[]).forEach(f=>{const li=document.createElement('li');const a=document.createElement('span');a.textContent=f.n;const b=document.createElement('b');b.textContent=money(f.a);li.append(a,b);fl.appendChild(li)});
+  $('lv-feed-empty').hidden=!!(R.feed&&R.feed.length);
+  // players
+  const pl=$('lv-players');pl.replaceChildren();
+  playerList().forEach(([pid,p])=>{
+    const box=document.createElement('div');box.className='p'+(hi&&hi.pid===pid&&bidding?' lead':'');
+    const h=document.createElement('div');h.className='ph';
+    const d=document.createElement('span');d.className='dot';d.style.background=colorOf(pid);
+    const n=document.createElement('span');n.textContent=p.name+(pid===me?' (you)':'');
+    const bud=document.createElement('span');bud.className='bud';bud.textContent=money(purse(pid));
+    h.append(d,n,bud);box.appendChild(h);
+    const sq=squadOf(pid);
+    if(sq.length){const w=document.createElement('div');w.className='squad';sq.forEach(s=>{const c=BY[s.id];if(!c)return;const t=document.createElement('span');t.className='sq';t.style.setProperty('--c',UNI[c.u].c);t.textContent=c.name+' · '+s.price;w.appendChild(t)});box.appendChild(w)}
+    pl.appendChild(box);
+  });
+  $('lv-host').hidden=!isHost();
+  // sounds on state change
+  const P=S.prev;
+  if(P.lot===R.lot&&hi&&hi.amount!==P.high&&hi.pid!==me)snd(660,.08,'triangle');
+  if(R.phase==='between'&&R.result&&P.sold!==R.lot){P.sold=R.lot;if(R.result.pid)gavel()}
+  P.lot=R.lot;P.phase=R.phase;P.high=hi?hi.amount:0;P.lead=iAmHigh&&bidding;
+  updateTimer();
+}
+function updateTimer(){
+  const R=S.R;if(!R||R.status!=='live'||S.view!=='live')return;
+  const now=Date.now(),clock=$('lv-clock'),call=$('lv-call');
+  if(R.phase==='bidding'){
+    const rem=Math.max(0,R.endsAt-now),sec=Math.ceil(rem/1000);
+    $('lv-time').textContent=sec+'s';
+    $('lv-bar').style.width=Math.min(100,rem/(R.cfg.timer*1000)*100)+'%';
+    clock.classList.toggle('hot',sec<=3&&sec>0);
+    if(R.high){call.textContent=sec<=1?'Going… SOLD?':sec<=2?'Going twice…':sec<=3?'Going once…':''}
+    else call.textContent=sec<=3&&sec>0?'No bids yet…':'';
+    if(sec<=3&&sec>0&&S.prev.sec!==sec)snd(sec===1?880:620,.07,'square',.035);
+    S.prev.sec=sec;
+  }else{
+    $('lv-time').textContent='–';$('lv-bar').style.width='0%';clock.classList.remove('hot');
+    const nx=Math.max(0,Math.ceil((R.nextAt-now)/1000));
+    call.textContent=R.lot+1>=R.order.length?'That was the final lot…':'Next lot in '+nx+'s';call.style.color='var(--mute)';
+  }
+  if(R.phase==='bidding')call.style.color='var(--red)';
+}
+setInterval(()=>{if(S.R&&S.R.status==='live')updateTimer()},150);
+
+/* ---- Done ---- */
+function renderDone(){
+  const R=S.R,me=S.me.pid,board=$('dn-board');
+  // don't rebuild while the user is interacting with a role dropdown
+  if(board.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+  board.replaceChildren();
+  const ps=playerList().sort((a,b)=>spent(b[0])-spent(a[0]));
+  ps.forEach(([pid,p])=>{
+    const card=document.createElement('div');card.className='card pcard';
+    const h=document.createElement('h3');h.textContent=p.name+(pid===me?' (you)':'');h.style.color=colorOf(pid);
+    const m=document.createElement('div');m.className='meta';
+    const sq=squadOf(pid).filter(s=>s.pid);
+    m.textContent=sq.length+' characters · spent '+money(spent(pid))+' · left '+money(purse(pid));
+    card.append(h,m);
+    if(!sq.length){const e=document.createElement('p');e.className='muted';e.textContent='No characters bought.';card.appendChild(e)}
+    sq.forEach(s=>{
+      const c=BY[s.id];if(!c)return;
+      const row=document.createElement('div');row.className='slot';row.style.setProperty('--c',UNI[c.u].c);
+      const l=document.createElement('div');const nm=document.createElement('b');nm.textContent=c.name;const pr=document.createElement('span');pr.className='muted';pr.textContent='  '+UNI[c.u].n+' · '+money(s.price);l.append(nm,pr);
+      row.appendChild(l);
+      const cur=(p.roles&&p.roles[s.id])||'';
+      if(pid===me){
+        const sel=document.createElement('select');
+        const o0=document.createElement('option');o0.value='';o0.textContent='Assign role…';sel.appendChild(o0);
+        ROLES.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o)});
+        sel.value=cur;
+        sel.addEventListener('change',()=>send({t:'role',id:s.id,role:sel.value}));
+        row.appendChild(sel);
+      }else{const f=document.createElement('span');f.className='rolefixed';f.textContent=cur||'—';row.appendChild(f)}
+      card.appendChild(row);
+    });
+    board.appendChild(card);
+  });
+  const lg=$('dn-log');lg.replaceChildren();
+  Object.values(S.sales).sort((a,b)=>a.lot-b.lot).forEach(s=>{
+    const c=BY[s.id],tr=document.createElement('tr');
+    [String(s.lot+1),c?c.name:s.id,s.pid?s.name:'Unsold',s.pid?money(s.price):'–'].forEach((t,i)=>{const td=document.createElement('td');td.textContent=t;if(i===3)td.className='r';tr.appendChild(td)});
+    lg.appendChild(tr);
+  });
+}
+
+
+/* ===================== WIRING ===================== */
+function withName(fn,btn){
+  const name=$('name-in').value.trim().replace(/\s+/g,' ').slice(0,18);
+  const err=$('home-err');err.textContent='';
+  if(!name){err.textContent='Enter your name first.';$('name-in').focus();return}
+  store.set('aca.name',name);
+  if(fn(name))btn.disabled=true;
+}
+$('btn-create').addEventListener('click',()=>withName(n=>send({t:'create',name:n}),$('btn-create')));
+$('btn-join').addEventListener('click',()=>withName(n=>{
+  const c=$('code-in').value.trim().toUpperCase();
+  if(c.length!==5){$('home-err').textContent='Enter the 5-character room code.';return false}
+  return send({t:'join',code:c,name:n});
+},$('btn-join')));
+$('code-in').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+['name-in','code-in'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('btn-join').click()}));
+$('lb-leave').addEventListener('click',()=>leave());
+$('dn-leave').addEventListener('click',()=>leave());
+$('lb-start').addEventListener('click',()=>{if(isHost())send({t:'start'})});
+$('lb-copy').addEventListener('click',async()=>{
+  const link=location.origin+location.pathname+'#'+S.code;
+  const txt='Join my Anime Cinema Auction! Open '+link+' (room code '+S.code+') 🎬🔨';
+  try{await navigator.clipboard.writeText(txt);toast('Invite copied — paste it to your friends')}catch(e){toast('Room code: '+S.code)}
+});
+$('lv-bidbtn').addEventListener('click',()=>{const v=$('lv-custom').value;if(v)placeBid(v);$('lv-custom').value=''});
+$('lv-custom').addEventListener('keydown',e=>{if(e.key==='Enter')$('lv-bidbtn').click()});
+$('lv-mute').addEventListener('click',()=>{S.muted=!S.muted;$('lv-mute').textContent=S.muted?'🔇 Sound off':'🔊 Sound on'});
+$('lv-skip').addEventListener('click',()=>{if(isHost())send({t:'skip'})});
+let endArm=0;
+$('lv-end').addEventListener('click',()=>{
+  if(!isHost())return;const b=$('lv-end');
+  if(Date.now()-endArm<3000){send({t:'end'});endArm=0;b.textContent='End auction'}
+  else{endArm=Date.now();b.textContent='Tap again to end';setTimeout(()=>{if(Date.now()-endArm>=2900)b.textContent='End auction'},3000)}
+});
+document.addEventListener('click',()=>{try{if(AC&&AC.state==='suspended')AC.resume()}catch(e){}},{capture:true});
+(function boot(){
+  initLobbyForm();
+  const nm=store.get('aca.name');if(nm)$('name-in').value=nm;
+  const h=(location.hash||'').replace('#','').toUpperCase();
+  if(/^[A-Z0-9]{5}$/.test(h))$('code-in').value=h;
+  $('home-err').textContent='Connecting to the server…';
+  ['btn-create','btn-join'].forEach(id=>$(id).disabled=true);
+  connect();
+})();
+
+</script>
+</body>
+</html>

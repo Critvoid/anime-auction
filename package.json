@@ -1,0 +1,10 @@
+{
+  "name": "anime-cinema-auction",
+  "version": "1.0.0",
+  "description": "Live multiplayer anime character auction with room codes and a bid timer",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}
